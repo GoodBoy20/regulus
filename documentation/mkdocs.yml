@@ -171,6 +171,7 @@ nav:
       - Evidence schema: governance/evidence-schema.md
       - Program operating model: governance/program-operating-model.md
   - Operations:
+      - Observability: operations/observability.md
       - Release and deploy: operations/release-and-deploy.md
       - Audit retention runbook: operations/audit-retention-runbook.md
       - Kill-switch playbook: operations/kill-switch-playbook.md

@@ -24,6 +24,8 @@ dependencies {
     compileOnly("com.google.adk:google-adk-dev")
     // Actuator is optional — secret masking activates only when it is on the classpath
     compileOnly("org.springframework.boot:spring-boot-starter-actuator")
+    compileOnly("org.springframework:spring-web")
+    compileOnly("jakarta.servlet:jakarta.servlet-api")
 
     // Regulus ADK extension surface
     api(project(":platform:core:regulus-ai-adk-plugins"))

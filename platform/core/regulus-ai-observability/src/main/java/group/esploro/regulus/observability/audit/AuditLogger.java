@@ -37,6 +37,8 @@ public class AuditLogger {
     public static final String MDC_API_KEY_ID = "apiKeyId";
     /** Metadata key under which the API key id is recorded on audit events. */
     public static final String METADATA_API_KEY_ID = "apiKeyId";
+    public static final String MDC_CORRELATION_ID = "correlationId";
+    public static final String METADATA_REQUEST_CORRELATION_ID = "request_correlation_id";
 
     private final ObjectMapper objectMapper;
     private final List<AuditSink> sinks;
@@ -178,26 +180,64 @@ public class AuditLogger {
      * already carries are kept. The API key itself is never in the MDC.
      */
     static AuditEvent withAuthenticatedCaller(AuditEvent event) {
+
         if (event == null) {
             return null;
         }
+
         String subject = MDC.get(MDC_AUTH_SUBJECT);
         String apiKeyId = MDC.get(MDC_API_KEY_ID);
+        String requestId = MDC.get(MDC_CORRELATION_ID);
+
         boolean fillUser = event.userId() == null && subject != null;
+
+        boolean fillCorrelation = event.correlationId() == null
+                && requestId != null;
+
         boolean addKeyId = apiKeyId != null
-            && (event.metadata() == null || !event.metadata().containsKey(METADATA_API_KEY_ID));
-        if (!fillUser && !addKeyId) {
+                && (event.metadata() == null
+                        || !event.metadata().containsKey(METADATA_API_KEY_ID));
+
+        boolean addRequestId = requestId != null
+                && (event.metadata() == null
+                        || !requestId.equals(
+                                event.metadata().get(METADATA_REQUEST_CORRELATION_ID)));
+
+        if (!fillUser && !fillCorrelation && !addKeyId && !addRequestId) {
             return event;
         }
+
         Map<String, String> metadata = event.metadata();
-        if (addKeyId) {
-            metadata = new LinkedHashMap<>(event.metadata() == null ? Map.of() : event.metadata());
-            metadata.put(METADATA_API_KEY_ID, apiKeyId);
+
+        if (addKeyId || addRequestId) {
+
+            metadata = new LinkedHashMap<>(
+                    event.metadata() == null ? Map.of() : event.metadata());
+
+            if (addKeyId) {
+                metadata.put(METADATA_API_KEY_ID, apiKeyId);
+            }
+
+            if (addRequestId) {
+                metadata.put(METADATA_REQUEST_CORRELATION_ID, requestId);
+            }
+
             metadata = Collections.unmodifiableMap(metadata);
         }
-        return new AuditEvent(event.eventId(), event.type(), event.timestamp(), event.correlationId(),
-            fillUser ? subject : event.userId(), event.agentId(), event.operation(), event.resource(),
-            event.outcome(), event.message(), event.details(), metadata);
+
+        return new AuditEvent(
+                event.eventId(),
+                event.type(),
+                event.timestamp(),
+                fillCorrelation ? requestId : event.correlationId(),
+                fillUser ? subject : event.userId(),
+                event.agentId(),
+                event.operation(),
+                event.resource(),
+                event.outcome(),
+                event.message(),
+                event.details(),
+                metadata);
     }
 
     private static Optional<String> rejectionReason(AuditEvent event) {

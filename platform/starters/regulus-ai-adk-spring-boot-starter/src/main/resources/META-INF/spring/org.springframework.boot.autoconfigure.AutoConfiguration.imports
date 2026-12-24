@@ -1,1 +1,2 @@
 group.esploro.regulus.adk.spring.RegulusAdkAutoConfiguration
+group.esploro.regulus.adk.spring.RequestCorrelationAutoConfiguration

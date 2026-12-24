@@ -5,6 +5,8 @@ import group.esploro.regulus.observability.audit.integrity.AuditChain;
 import group.esploro.regulus.observability.audit.integrity.HashChainAuditChain;
 import group.esploro.regulus.observability.audit.integrity.SealedAuditEvent;
 import group.esploro.regulus.observability.audit.integrity.ChainHead;
+import group.esploro.regulus.observability.audit.AuditLogger;
+import org.slf4j.MDC;
 
 import java.time.Clock;
 import java.util.LinkedHashMap;
@@ -76,9 +78,36 @@ public final class AuditTrail {
 
     /** Seals {@code event} onto the chain and emits it. */
     public synchronized SealedAuditEvent record(AuditEvent event) {
-        SealedAuditEvent sealed = chain.append(event);
+        SealedAuditEvent sealed = chain.append(withRequestCorrelation(event));
         sink.emitSealed(sealed);
         return sealed;
+    }
+
+    private static AuditEvent withRequestCorrelation(AuditEvent event) {
+        String requestId = MDC.get(AuditLogger.MDC_CORRELATION_ID);
+
+        if (event == null || requestId == null) {
+            return event;
+        }
+
+        Map<String, String> metadata = new LinkedHashMap<>(
+                event.metadata() == null ? Map.of() : event.metadata());
+
+        metadata.put(AuditLogger.METADATA_REQUEST_CORRELATION_ID, requestId);
+
+        return new AuditEvent(
+                event.eventId(),
+                event.type(),
+                event.timestamp(),
+                event.correlationId(),
+                event.userId(),
+                event.agentId(),
+                event.operation(),
+                event.resource(),
+                event.outcome(),
+                event.message(),
+                event.details(),
+                java.util.Collections.unmodifiableMap(metadata));
     }
 
     /** Verifies a chain previously produced by this trail (or read back from a sink). */
