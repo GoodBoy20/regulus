@@ -9,6 +9,7 @@ import group.esploro.regulus.observability.audit.integrity.ChainHead;
 import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -81,7 +82,7 @@ public final class AuditTrail {
         Map<String, Object> details = new TreeMap<>();
         put(details, "phase", phase);
         put(details, "control", decision.control());
-        put(details, "decision", decision.outcome().name().toLowerCase());
+        put(details, "decision", decision.outcome().name().toLowerCase(Locale.ROOT));
         put(details, "code", decision.code());
         put(details, "clause", decision.clause());
         put(details, "profile", profileId);

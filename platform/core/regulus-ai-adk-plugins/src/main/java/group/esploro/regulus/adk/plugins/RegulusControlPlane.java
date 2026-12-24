@@ -6,6 +6,7 @@ import group.esploro.regulus.observability.audit.integrity.SealedAuditEvent;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -75,7 +76,7 @@ public final class RegulusControlPlane {
     public CheckResult check(Phase phase, CallContext ctx, String target, List<String> texts,
                              Confirmation confirmation) {
         List<String> in = texts == null ? List.of() : texts;
-        Recorder rec = new Recorder(ctx, phase.name().toLowerCase(), target);
+        Recorder rec = new Recorder(ctx, phase.name().toLowerCase(Locale.ROOT), target);
 
         if (phase == Phase.MODEL_OUTPUT) {
             return redact(in, rec);
